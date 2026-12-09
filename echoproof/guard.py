@@ -84,9 +84,26 @@ def _dates(text: str, locale: str, findings: list) -> str:
 
     def fix(m):
         a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)
-        d, mo = (a, b) if day_first else (b, a)
-        if not (1 <= mo <= 12 and 1 <= d <= 31):
-            return m.group()
+
+        def valid(d, mo):
+            return 1 <= mo <= 12 and 1 <= d <= 31
+
+        if day_first:
+            d, mo = a, b
+            if not valid(d, mo):  # only month-first can be right: 12/25 for a UK caller
+                d, mo = b, a
+                if not valid(d, mo):
+                    return m.group()
+                findings.append(Finding("date_order", m.group(), m.start(),
+                                        f"written month-first; reads as {MONTHS[mo-1]} {d}"))
+        else:
+            d, mo = b, a
+            if not valid(d, mo):  # only day-first can be right: 25/12 for a US caller
+                d, mo = a, b
+                if not valid(d, mo):
+                    return m.group()
+                findings.append(Finding("date_order", m.group(), m.start(),
+                                        f"written day-first; reads as {MONTHS[mo-1]} {d}"))
         if a <= 12 and b <= 12 and a != b:
             findings.append(Finding("ambiguous_date", m.group(), m.start(),
                                     f"reads as {MONTHS[mo-1]} {d} in {locale}, {MONTHS[a-1 if day_first else b-1]} {b if day_first else a} elsewhere"))
