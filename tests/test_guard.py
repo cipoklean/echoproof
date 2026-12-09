@@ -41,6 +41,11 @@ def test_dates_by_locale():
     assert any(f.kind == "ambiguous_date" for f in guard("03/04/2026", "en-ng").findings)
     assert guard("03/04/2026", "es").cleaned == "03/04/2026"  # TTS-1 reads es/de/fr day-first already
     assert not guard("25/12/2026", "en-gb").findings
+    # only one order can be right, so spell that out instead of leaving slashes for TTS-1
+    assert guard("on 25/12/2026", "en-us").cleaned == "on December 25, 2026"
+    assert guard("on 31.12.2026", "en-us").cleaned == "on December 31, 2026"
+    assert guard("on 12/25/2026", "en-gb").cleaned == "on 25 December 2026"
+    assert any(f.kind == "date_order" for f in guard("25/12/2026", "en-us").findings)
 
 def test_names_lexicon():
     from echoproof.names import heard_ok, respell
